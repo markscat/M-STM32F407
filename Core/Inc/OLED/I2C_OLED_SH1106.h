@@ -16,6 +16,9 @@ extern "C" {
 
 #include "main.h" // For HAL types like I2C_HandleTypeDef
 #include <OLED/Font/I2C_OLED_fonts.h>
+#include <OLED/UI.h>
+#include "I2C_Device\I2C_TCA9548.h"
+#include "log.h"
 
 
 
@@ -296,6 +299,11 @@ void SH1106_InvertDisplay(uint8_t inverted);
  * @param on: 1 to turn on, 0 to turn off.
  */
 void SH1106_SetDisplayOn(uint8_t on);
+
+
+
+void APP_OLED_ParticleTransition(void);
+
 
 
 

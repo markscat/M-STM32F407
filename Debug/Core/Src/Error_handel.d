@@ -44,11 +44,14 @@ Core/Src/Error_handel.o: ../Core/Src/Error_handel.c \
  ../Core/Inc/usart.h ../Core/Inc/gpio.h ../Core/Inc/sdio.h \
  ../Core/Inc/usb_otg.h ../Core/Inc/crc.h \
  ../Core/Inc/I2C_Device/I2C_Peripherals.h \
- ../Core/Inc/OLED/I2C_OLED_SH1106.h ../Core/Inc/main.h \
- ../Core/Inc/OLED/Font/I2C_OLED_fonts.h \
- ../Core/Inc/OLED/I2C_OLED_horse_anim.h ../Core/Inc/OLED/UI.h \
- ../Core/Inc/I2C_Device/I2C_parameter.h \
- ../Core/Inc/I2C_Device/I2C_TCA9548.h \
+ ../Core/Inc/I2C_Device\I2C_APP.h ../Core/Inc/I2C_Device\I2C_parameter.h \
+ ../Core/Inc/I2C_Device\I2C_PCA9685.h ../Core/Inc/I2C_Device\ads1115.h \
+ ../Core/Inc/I2C_Device\I2C_TCA9548.h \
+ ../Core/Inc/I2C_Device\I2C_parameter.h ../Core/Inc/I2C_Device\ads1115.h \
+ ../Core/Inc/I2C_Device\I2C_MCP4725.h ../Core/Inc/OLED/I2C_OLED_SH1106.h \
+ ../Core/Inc/main.h ../Core/Inc/OLED/Font/I2C_OLED_fonts.h \
+ ../Core/Inc/OLED/UI.h ../Core/Inc/log.h \
+ ../Core/Inc/OLED/I2C_OLED_horse_anim.h \
  ../Core/Inc/I2C_Device/I2C_parameter.h ../Core/Inc/I2C_Device/ads1115.h \
  ../Core/Inc/I2C_Device/I2C_MCP4725.h \
  ../Core/Inc/I2C_Device/I2C_PCA9685.h \
@@ -110,13 +113,20 @@ Core/Src/Error_handel.o: ../Core/Src/Error_handel.c \
 ../Core/Inc/usb_otg.h:
 ../Core/Inc/crc.h:
 ../Core/Inc/I2C_Device/I2C_Peripherals.h:
+../Core/Inc/I2C_Device\I2C_APP.h:
+../Core/Inc/I2C_Device\I2C_parameter.h:
+../Core/Inc/I2C_Device\I2C_PCA9685.h:
+../Core/Inc/I2C_Device\ads1115.h:
+../Core/Inc/I2C_Device\I2C_TCA9548.h:
+../Core/Inc/I2C_Device\I2C_parameter.h:
+../Core/Inc/I2C_Device\ads1115.h:
+../Core/Inc/I2C_Device\I2C_MCP4725.h:
 ../Core/Inc/OLED/I2C_OLED_SH1106.h:
 ../Core/Inc/main.h:
 ../Core/Inc/OLED/Font/I2C_OLED_fonts.h:
-../Core/Inc/OLED/I2C_OLED_horse_anim.h:
 ../Core/Inc/OLED/UI.h:
-../Core/Inc/I2C_Device/I2C_parameter.h:
-../Core/Inc/I2C_Device/I2C_TCA9548.h:
+../Core/Inc/log.h:
+../Core/Inc/OLED/I2C_OLED_horse_anim.h:
 ../Core/Inc/I2C_Device/I2C_parameter.h:
 ../Core/Inc/I2C_Device/ads1115.h:
 ../Core/Inc/I2C_Device/I2C_MCP4725.h:

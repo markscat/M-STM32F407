@@ -58,9 +58,14 @@ extern "C" {
 #include "crc.h"
 #include <ctype.h>
 #include <I2C_Device/I2C_Peripherals.h>
+#include <I2C_Device\I2C_APP.h>
+#include "I2C_Device\ads1115.h"
+#include "I2C_Device\I2C_MCP4725.h"//ok
+#include "I2C_Device\I2C_TCA9548.h"        // TCA9548 的 API
 #include <OLED/I2C_OLED_SH1106.h>
 #include <OLED/I2C_OLED_horse_anim.h>
-#include <OLED/UI.h>
+
+
 /*
 #include <I2C_Device\I2C_APP.h>
 #include "I2C_Device\ads1115.h"
