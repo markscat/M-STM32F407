@@ -702,6 +702,206 @@ static uint8_t Get_UI_Pixel(uint8_t x, uint8_t y) {
  * @brief 粒子化轉場特效
  */
 
+
+
+
+/*
+void APP_OLED_ParticleTransition(void)
+{
+    // [保留] 原始畫面設定
+    const uint8_t STAGES = 16;
+    const uint8_t STAGE_WIDTH = 128 / STAGES;
+
+    // [新增] 粒子尺寸
+    const uint8_t PARTICLE_SIZE = 2;
+
+    // 清除畫面
+    SH1106_Fill(SH1106_COLOR_BLACK);
+    SH1106_UpdateScreen();
+
+    // 第一階段：由左上至右下組成
+    // [修改] 改用對角線掃描，最小單位為 1 Pixel
+    for (int16_t stage = 0; stage < 128 + 64 - 1; stage++)
+    {
+        for (uint8_t x = 2; x < 130; x++)
+        {
+            for (uint8_t y = 0; y < 64; y++)
+            {
+                // [新增] 判斷目前像素是否位於對角線
+                if ((x - 2) + y == stage)
+                {
+                    if (Get_UI_Pixel(x, y))
+                    {
+                        SH1106_DrawPixel(x, y, SH1106_COLOR_WHITE);
+                    }
+                }
+            }
+        }
+
+        SH1106_UpdateScreen();
+    }
+
+    // 停留一秒
+    HAL_Delay(1000);
+
+    // 第二階段：由右上至左下消散
+    // [修改] 反向改為另一個對角線方向
+    for (int16_t stage = 127; stage >= -63; stage--)
+    {
+        for (uint8_t x = 2; x < 130; x++)
+        {
+            for (uint8_t y = 0; y < 64; y++)
+            {
+                // [新增] 判斷目前像素是否位於消散對角線
+                if ((x - 2) - y == stage)
+                {
+                    SH1106_DrawPixel(x, y, SH1106_COLOR_BLACK);
+                }
+            }
+        }
+
+        SH1106_UpdateScreen();
+    }
+}
+*/
+
+/**
+ * @brief 粒子化轉場特效
+ */
+
+#define APP_OLED_ParticleTransition_V3
+
+
+/**
+ * @brief 粒子化轉場特效 V1
+ * 勉強可以,但會出現卡頓
+ */
+
+#ifdef APP_OLED_ParticleTransition_V1
+void APP_OLED_ParticleTransition(void) {
+    const uint8_t STAGES = 16;
+    const uint8_t STAGE_WIDTH = 128 / STAGES;
+    const uint8_t DENSITY = 150;
+
+    // [新增] 記錄每個像素是否已經組成
+    // 128 x 64 = 8192 pixels，每個 bit 記錄一個 pixel
+    static uint8_t particle_state[1024];
+
+    // [新增] 清除狀態記錄
+    for (uint16_t i = 0; i < 1024; i++) {
+        particle_state[i] = 0;
+    }
+
+    // 清除畫面
+    SH1106_Fill(SH1106_COLOR_BLACK);
+    SH1106_UpdateScreen();
+
+    // 第一階段：由左至右組成
+    for (uint8_t stage = 0; stage < STAGES; stage++) {
+
+        uint8_t start_x = 2 + (stage * STAGE_WIDTH);
+        uint8_t end_x = start_x + STAGE_WIDTH;
+
+        uint16_t remaining;
+
+        // [修改] 重複抽樣，直到這個區域的白色像素全部完成
+        do {
+            remaining = 0;
+
+            for (uint8_t x = start_x; x < end_x; x++) {
+                for (uint8_t y = 0; y < 64; y++) {
+
+                    // 只處理原始圖片中的白色像素
+                    if (Get_UI_Pixel(x, y)) {
+
+                        // [新增] 計算目前像素在狀態記錄中的位置
+                        uint16_t index = y * 128 + (x - 2);
+                        uint16_t byte_index = index / 8;
+                        uint8_t bit_mask = 1 << (index % 8);
+
+                        // 尚未組成的像素才參與亂數
+                        if (!(particle_state[byte_index] & bit_mask)) {
+
+                            if ((rand() % 255) < DENSITY) {
+
+                                SH1106_DrawPixel(
+                                    x, y, SH1106_COLOR_WHITE
+                                );
+
+                                // [新增] 標記為已完成
+                                particle_state[byte_index] |= bit_mask;
+                            } else {
+                                remaining++;
+                            }
+                        }
+                    }
+                }
+            }
+
+            SH1106_UpdateScreen();
+
+        } while (remaining > 0);
+    }
+
+    // 完整顯示
+    HAL_Delay(1000);
+
+    // 第二階段：由右至左消散
+    for (int8_t stage = STAGES - 1; stage >= 0; stage--) {
+
+        uint8_t start_x = 2 + (stage * STAGE_WIDTH);
+        uint8_t end_x = start_x + STAGE_WIDTH;
+
+        uint16_t remaining;
+
+        // [修改] 重複抽樣，直到這個區域的白色像素全部消散
+        do {
+            remaining = 0;
+
+            for (uint8_t x = start_x; x < end_x; x++) {
+                for (uint8_t y = 0; y < 64; y++) {
+
+                    if (Get_UI_Pixel(x, y)) {
+
+                        uint16_t index = y * 128 + (x - 2);
+                        uint16_t byte_index = index / 8;
+                        uint8_t bit_mask = 1 << (index % 8);
+
+                        // 只處理目前仍然亮著的像素
+                        if (particle_state[byte_index] & bit_mask) {
+
+                            if ((rand() % 255) < DENSITY) {
+
+                                SH1106_DrawPixel(
+                                    x, y, SH1106_COLOR_BLACK
+                                );
+
+                                // [新增] 標記為已消散
+                                particle_state[byte_index] &= ~bit_mask;
+                            } else {
+                                remaining++;
+                            }
+                        }
+                    }
+                }
+            }
+
+            SH1106_UpdateScreen();
+
+        } while (remaining > 0);
+    }
+
+    // 確保最後畫面完全清空
+    SH1106_Fill(SH1106_COLOR_BLACK);
+    SH1106_UpdateScreen();
+}
+
+#endif
+
+/*雖然比較順暢,但動畫的表現並不是我要的那種*/
+
+#ifdef APP_OLED_ParticleTransition_V2
+
 /**
  * @brief 粒子化轉場特效 (2x2 Pixel)
  */
@@ -774,37 +974,49 @@ void APP_OLED_ParticleTransition(void)
         SH1106_UpdateScreen();
     }
 }
+#endif
 
 
 
-/*
-void APP_OLED_ParticleTransition(void)
-{
-    // [保留] 原始畫面設定
-    const uint8_t STAGES = 16;
-    const uint8_t STAGE_WIDTH = 128 / STAGES;
+#ifdef APP_OLED_ParticleTransition_V3
 
-    // [新增] 粒子尺寸
-    const uint8_t PARTICLE_SIZE = 2;
+void APP_OLED_ParticleTransition(void) {
+    const int16_t WIN_WIDTH = 32; // 粒子過渡區間寬度
+    const int16_t STEP      = 4;  // 每次往前推進幾行（調小更細膩、調大更快）
+    const uint8_t DENSITY   = 60; // 單幀出現/消散機率 (建議 40~80，越低粒子感越強)
+
+    // 記錄每個像素是否已經組成 (128 x 64 = 8192 pixels)
+    static uint8_t particle_state[1024];
+
+    for (uint16_t i = 0; i < 1024; i++) {
+        particle_state[i] = 0;
+    }
 
     // 清除畫面
     SH1106_Fill(SH1106_COLOR_BLACK);
     SH1106_UpdateScreen();
 
-    // 第一階段：由左上至右下組成
-    // [修改] 改用對角線掃描，最小單位為 1 Pixel
-    for (int16_t stage = 0; stage < 128 + 64 - 1; stage++)
-    {
-        for (uint8_t x = 2; x < 130; x++)
-        {
-            for (uint8_t y = 0; y < 64; y++)
-            {
-                // [新增] 判斷目前像素是否位於對角線
-                if ((x - 2) + y == stage)
-                {
-                    if (Get_UI_Pixel(x, y))
-                    {
-                        SH1106_DrawPixel(x, y, SH1106_COLOR_WHITE);
+    // 第一階段：由左至右組成
+    for (int16_t win_end = 2 + STEP; win_end <= 130 + WIN_WIDTH; win_end += STEP) {
+        int16_t win_start = win_end - WIN_WIDTH;
+
+        for (uint8_t x = 2; x < 130; x++) {
+            // 還沒掃到的右側區域先跳過
+            if ((int16_t)x >= win_end) break;
+
+            for (uint8_t y = 0; y < 64; y++) {
+                if (Get_UI_Pixel(x, y)) {
+                    uint16_t index = y * 128 + (x - 2);
+                    uint16_t byte_index = index / 8;
+                    /**/
+                    uint8_t bit_mask = 1 << (index % 8);
+
+                    if (!(particle_state[byte_index] & bit_mask)) {
+                        // 已經落在區間尾端後方的直接補滿；在區間內的才抽亂數
+                        if ((int16_t)x < win_start || (rand() % 255) < DENSITY) {
+                            SH1106_DrawPixel(x, y, SH1106_COLOR_WHITE);
+                            particle_state[byte_index] |= bit_mask;
+                        }
                     }
                 }
             }
@@ -813,105 +1025,125 @@ void APP_OLED_ParticleTransition(void)
         SH1106_UpdateScreen();
     }
 
-    // 停留一秒
+    // 完整顯示
     HAL_Delay(1000);
 
-    // 第二階段：由右上至左下消散
-    // [修改] 反向改為另一個對角線方向
-    for (int16_t stage = 127; stage >= -63; stage--)
-    {
-        for (uint8_t x = 2; x < 130; x++)
-        {
-            for (uint8_t y = 0; y < 64; y++)
-            {
-                // [新增] 判斷目前像素是否位於消散對角線
-                if ((x - 2) - y == stage)
-                {
-                    SH1106_DrawPixel(x, y, SH1106_COLOR_BLACK);
+    // 第二階段：由右至左消散
+    for (int16_t win_start = 130 - STEP; win_start >= 2 - WIN_WIDTH; win_start -= STEP) {
+        int16_t win_end = win_start + WIN_WIDTH;
+
+        for (uint8_t x = 2; x < 130; x++) {
+            // 還沒掃到的左側區域先跳過
+            if ((int16_t)x < win_start) continue;
+
+            for (uint8_t y = 0; y < 64; y++) {
+                if (Get_UI_Pixel(x, y)) {
+                    uint16_t index = y * 128 + (x - 2);
+                    uint16_t byte_index = index / 8;
+                    uint8_t bit_mask = 1 << (index % 8);
+
+                    if (particle_state[byte_index] & bit_mask) {
+                        // 已經落在區間尾端後方的直接清除；在區間內的才抽亂數
+                        if ((int16_t)x >= win_end || (rand() % 255) < DENSITY) {
+                            SH1106_DrawPixel(x, y, SH1106_COLOR_BLACK);
+                            particle_state[byte_index] &= ~bit_mask;
+                        }
+                    }
                 }
             }
         }
 
         SH1106_UpdateScreen();
     }
+
+    // 確保最後畫面完全清空
+    SH1106_Fill(SH1106_COLOR_BLACK);
+    SH1106_UpdateScreen();
 }
-*/
 
-/**
- * @brief 粒子化轉場特效
- */
+/*
+void APP_OLED_ParticleTransition(void) {
+    const int16_t X_OFFSET = 2;
+    const int16_t SPREAD   = 32;   // 過渡帶寬度
+    const int16_t FLY_DIST = 24;   // 粒子飛行的距離
+    const int16_t STEP     = 4;    // 每幀推進速度
+    uint32_t seed = HAL_GetTick();
 
-/**
- * @brief 粒子化轉場特效
- */
+    // 第一階段：粒子從右側飛入聚攏（由左至右成形）
+    for (int16_t wave = -FLY_DIST; wave <= 128 + SPREAD; wave += STEP) {
+        SH1106_Fill(SH1106_COLOR_BLACK);
 
-/*void APP_OLED_ParticleTransition(void) {
-	    const uint8_t STAGES = 16;
-	    const uint8_t STAGE_WIDTH = 128 / STAGES;
-	    const uint8_t DENSITY = 150;
+        for (uint8_t x = 0; x < 128; x++) {
+            for (uint8_t y = 0; y < 64; y++) {
+                if (!Get_UI_Pixel(x + X_OFFSET, y)) continue;
 
-	    // 清除畫面
-	    SH1106_Fill(SH1106_COLOR_BLACK);
-	    SH1106_UpdateScreen();
+                uint8_t h1 = PixelHash(x, y, seed);
+                int16_t trigger = x + ((int16_t)h1 * SPREAD >> 8);
 
-	    // 第一階段：出現
-	    for (uint8_t stage = 0; stage < STAGES; stage++) {
+                if (wave >= trigger) {
+                    // 已就位
+                    SH1106_DrawPixel(x + X_OFFSET, y, SH1106_COLOR_WHITE);
+                } else if (wave > trigger - FLY_DIST) {
+                    // 飛行中：計算剩餘距離並加上下隨機散射
+                    int16_t dist = trigger - wave;
+                    uint8_t h2 = PixelHash(x, y, seed + 1);
 
-	        uint8_t start_x = 2+(stage * STAGE_WIDTH);
-	        uint8_t end_x = start_x + STAGE_WIDTH;
+                    // 離目標越遠越稀疏（逐漸顯現）
+                    if ((h2 >> 4) >= (dist * 15 / FLY_DIST)) {
+                        int16_t dy = (((int16_t)(h2 & 0x0F) - 7) * dist) >> 3;
+                        int16_t draw_x = x + dist;
+                        int16_t draw_y = y + dy;
 
+                        if (draw_x >= 0 && draw_x < 128 && draw_y >= 0 && draw_y < 64) {
+                            SH1106_DrawPixel((uint8_t)draw_x + X_OFFSET, (uint8_t)draw_y, SH1106_COLOR_WHITE);
+                        }
+                    }
+                }
+            }
+        }
+        SH1106_UpdateScreen();
+    }
 
-	        for (uint8_t x = start_x; x < end_x; x++) {
-	            for (uint8_t y = 0; y < 64; y++) {
-	                // 讀取圖片在 (x, y) 的狀態
-	                uint8_t pixel = Get_UI_Pixel(x, y);
+    // 完整顯示
+    HAL_Delay(1000);
 
-	                // 隨機決定是否要顯示這個點
-	                if ((rand() % 255) < DENSITY) {
-	                    if (pixel) {
-	                        // 如果圖片這裡是亮的，就畫白點
-	                        SH1106_DrawPixel(x, y, SH1106_COLOR_WHITE);
-	                    } else {
-	                        // 如果圖片這裡是暗的，確保它是黑的 (避免殘留雜點)
-	                        SH1106_DrawPixel(x, y, SH1106_COLOR_BLACK);
-	                    }
-	                }
-	            }
-	        }
-	        SH1106_UpdateScreen();
-	    }
+    // 第二階段：粒子向右吹散消散（由右至左瓦解）
+    for (int16_t wave = 128 + SPREAD; wave >= -FLY_DIST; wave -= STEP) {
+        SH1106_Fill(SH1106_COLOR_BLACK);
 
-	    // 確保最後完全顯示 (把剩下的點補齊)
-	    for (uint8_t x = 2; x < 130; x++) {
-	        for (uint8_t y = 0; y < 64; y++) {
-	            if (Get_UI_Pixel(x, y)) SH1106_DrawPixel(x, y, SH1106_COLOR_WHITE);
-	        }
-	    }
-	    SH1106_UpdateScreen();
-	    HAL_Delay(1000);
+        for (uint8_t x = 0; x < 128; x++) {
+            for (uint8_t y = 0; y < 64; y++) {
+                if (!Get_UI_Pixel(x + X_OFFSET, y)) continue;
 
-	    // 第二階段：消散
-	    for (int8_t stage = STAGES - 1; stage >= 0; stage--) {
-	            uint8_t start_x = 2 + (stage * STAGE_WIDTH);
-	            uint8_t end_x = start_x + STAGE_WIDTH;
+                uint8_t h1 = PixelHash(x, y, seed);
+                int16_t trigger = x + ((int16_t)h1 * SPREAD >> 8);
 
-	            for (uint8_t x = start_x; x < end_x; x++) {
-	                for (uint8_t y = 0; y < 64; y++) {
-	                    // 只有原本是亮的點才需要處理
-	                    if (Get_UI_Pixel(x, y) == 1) {
-	                        // 隨機決定是否要熄滅它
-	                        if ((rand() % 255) < DENSITY) {
-	                            SH1106_DrawPixel(x, y, SH1106_COLOR_BLACK);
-	                        }
-	                    }
-	                }
-	            }
-	            // 每階段只刷新一次
-	            SH1106_UpdateScreen();
-	        }
+                if (wave >= trigger) {
+                    // 尚未瓦解
+                    SH1106_DrawPixel(x + X_OFFSET, y, SH1106_COLOR_WHITE);
+                } else if (wave > trigger - FLY_DIST) {
+                    // 瓦解吹散中
+                    int16_t dist = trigger - wave;
+                    uint8_t h2 = PixelHash(x, y, seed + 1);
 
-	    SH1106_Fill(SH1106_COLOR_BLACK);
-	    SH1106_UpdateScreen();
-	}
+                    // 飛越遠越稀疏（逐漸消失）
+                    if ((h2 >> 4) >= (dist * 15 / FLY_DIST)) {
+                        int16_t dy = (((int16_t)(h2 & 0x0F) - 7) * dist) >> 3;
+                        int16_t draw_x = x + dist;
+                        int16_t draw_y = y + dy;
 
-*/
+                        if (draw_x >= 0 && draw_x < 128 && draw_y >= 0 && draw_y < 64) {
+                            SH1106_DrawPixel((uint8_t)draw_x + X_OFFSET, (uint8_t)draw_y, SH1106_COLOR_WHITE);
+                        }
+                    }
+                }
+            }
+        }
+        SH1106_UpdateScreen();
+    }
+
+    SH1106_Fill(SH1106_COLOR_BLACK);
+    SH1106_UpdateScreen();
+}*/
+#endif
+

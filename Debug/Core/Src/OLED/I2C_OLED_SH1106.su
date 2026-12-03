@@ -24,4 +24,4 @@
 ../Core/Src/OLED/I2C_OLED_SH1106.c:651:6:SH1106_InvertDisplay	16	static
 ../Core/Src/OLED/I2C_OLED_SH1106.c:664:9:SH1106_ReadStatus	24	static
 ../Core/Src/OLED/I2C_OLED_SH1106.c:684:16:Get_UI_Pixel	24	static
-../Core/Src/OLED/I2C_OLED_SH1106.c:708:6:APP_OLED_ParticleTransition	24	static
+../Core/Src/OLED/I2C_OLED_SH1106.c:978:6:APP_OLED_ParticleTransition	40	static
